@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlliumAI ผู้ช่วยนับเซลล์</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap">
+<style>
+/* VOICE: เครื่องมือห้องแล็บ สะอาด สบายตา ทำทีละขั้น
+   IDEA: Glass Lab แผ่นกระจกฝ้าลอยเหนือแสงสีของสไลด์ย้อมสี
+   PICTURE: ภาพสไลด์จริงพร้อมกรอบ AI คือภาพหลักของขั้นตรวจทาน, โลโก้ใหญ่บนหน้าแรก
+   COLOUR/TYPE: ลาเวนเดอร์อ่อน + ชมพูซาฟรานิน + เหลืองกรอบแบ่งตัว / IBM Plex Sans Thai
+   LAYOUT: หน้าแรก → ขั้น 1-2-3 ในคอลัมน์เดียว → แถบเมนูล่าง ตรวจตัวอย่าง | ประวัติ */
+:root{color-scheme:light;--bg:#f6f4fb;--ink:#1d1630;--mute:#5f5873;--line:rgba(80,60,120,.14);
+--glass:rgba(255,255,255,.62);--gb:rgba(255,255,255,.9);--blur:blur(18px);
+--accent:#c2306f;--div:#e09a00;--non:#3b8fd9;--ok:#1f8a50;--bad:#b3243a;--r:22px}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:clip}
+.deco{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.deco i{position:absolute;border-radius:50%;filter:blur(70px)}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gb);border-radius:var(--r);box-shadow:0 10px 30px -18px rgba(60,30,90,.35)}
+.app{position:relative;z-index:1;max-width:760px;margin:auto;padding:18px 16px 110px}
+.app.wide{max-width:1120px}
+button,.btn,select,input{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--gb);background:var(--glass);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;font-weight:600;min-height:52px;border-radius:16px;font-size:17px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.full{width:100%}
+/* ---------- แถบหัว ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:19px;color:inherit;text-decoration:none}
+.top .pill{max-width:58%;white-space:nowrap}.top .pill span:last-child{overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.7);border:1px solid var(--gb);font-size:13px;color:var(--mute);font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:#e0a100;box-shadow:0 0 8px #e0a100}.dot.on{background:#2fbf71;box-shadow:0 0 8px #2fbf71}.dot.err{background:#e5484d;box-shadow:0 0 8px #e5484d}
+/* ---------- หน้าแรก ---------- */
+#home{min-height:calc(100dvh - 36px);display:flex;flex-direction:column;max-width:440px;margin:auto}
+#home .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding-block:24px}
+#home h1{font-size:clamp(44px,9vw,56px);line-height:1.05}
+#home .hero p{margin:8px 0 0;color:var(--mute)}
+#home .go{display:grid;gap:10px;padding-bottom:12px}
+#home .credit{text-align:center;font-size:13px;color:var(--mute);margin:6px 0 0}
+.lg{animation:float 6s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}
+/* ---------- แถบขั้นตอน ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:14px 0 0}
+.steps button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding-block:4px;font-size:14px;color:var(--mute)}
+.steps button::before{content:"";height:4px;border-radius:4px;background:var(--line)}
+.steps button.on::before{background:var(--accent)}
+.steps button[aria-current=step]{color:var(--ink);font-weight:600}
+.steps button:disabled{cursor:default}
+.steps button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.h{margin:20px 0 2px;font-size:24px}.sub{margin:0 0 14px;color:var(--mute);font-size:15px}
+.note{font-size:13px;color:var(--mute)}
+/* ---------- ขั้น 1 ---------- */
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:190px;padding:22px;text-align:center;border:1.5px dashed var(--accent);cursor:pointer}
+.drop.over{background:rgba(255,236,246,.85)}
+.drop b{font-size:18px;font-weight:600}.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 8px;font-weight:500}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.pic{position:relative;overflow:hidden;border-radius:16px;padding:0}
+.pic img{display:block;width:100%;aspect-ratio:1/.85;object-fit:cover}
+.pic.wait img{opacity:.5}
+.pic p{margin:0;padding:6px 8px;font-size:13px}
+.pic .x{position:absolute;top:6px;right:6px;width:32px;min-height:32px;padding:0;border-radius:50%;border:0;background:rgba(20,10,30,.6);color:#fff;font-size:14px}
+.pbar{height:3px;background:var(--line)}.pbar i{display:block;height:100%;width:40%;background:var(--accent);animation:run 1.2s ease-in-out infinite}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.next{margin-top:20px}.next .note{text-align:center;margin:8px 0 0}
+.navrow{display:flex;gap:8px;margin-top:16px}.navrow .primary{flex:1}
+/* ---------- ขั้น 2 ---------- */
+.seg{display:flex;gap:4px;padding:4px;border-radius:18px}
+.seg button{flex:1;border:0;background:transparent;border-radius:14px;font-size:15px;font-weight:500;padding-inline:4px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+.view{position:relative;margin-top:10px;max-height:min(62vh,600px);min-height:240px;border-radius:var(--r);overflow:auto;background:#f1d6e3;border:1px solid var(--gb)}
+.view canvas{display:block;touch-action:manipulation}
+.float{position:sticky;bottom:10px;margin-top:-64px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-inline:10px;pointer-events:none;height:54px}
+.float>*{pointer-events:auto}
+.float .chip{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:500}
+.ib{width:44px;padding:0;border-radius:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px;font-size:13px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border:2px solid;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.legend .live{margin-inline-start:auto;font-size:15px;font-weight:600;color:var(--ink)}
+.tg{min-height:32px;padding:2px 10px;font-size:13px;border-radius:99px}.tg[aria-pressed=false]{opacity:.6;text-decoration:line-through}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px;margin-top:10px}
+.thumb{flex:none;width:76px;padding:3px;border-radius:12px;font-size:12px;flex-direction:column;gap:2px}
+.thumb[aria-current=true]{border:2px solid var(--accent)}.thumb img{width:100%;border-radius:9px;display:block}
+/* ---------- ขั้น 3 ---------- */
+.mi{position:relative;margin-top:16px;padding:16px 18px}
+.mi .lab{font-size:14px;font-weight:500;color:var(--mute)}
+.mi .num{display:flex;align-items:baseline;gap:6px;margin:2px 0 10px}
+.mi .num b{font-weight:300;font-size:clamp(56px,14vw,76px);line-height:1;letter-spacing:-.03em;color:var(--accent)}
+.mi .num span{font-size:24px;color:var(--mute)}
+.meter{position:relative;height:10px;border-radius:10px;background:var(--line)}
+.meter i{display:block;height:100%;max-width:100%;border-radius:10px;background:var(--accent);transition:width .3s}
+.meter u{position:absolute;left:25%;top:-5px;bottom:-5px;width:2px;background:var(--div)}
+.mrow{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}
+.verdict{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(95,88,115,.12);color:var(--mute)}
+.verdict.ok{background:rgba(47,191,113,.14);color:var(--ok)}.verdict.bad{background:rgba(229,72,77,.13);color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.stats div{padding:10px 4px;text-align:center;border-radius:16px}
+.stats b{display:block;font-size:18px;font-weight:600}.stats span{font-size:12px;color:var(--mute)}
+form{display:grid;gap:10px;margin-top:14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--gb);background:var(--glass);color:var(--ink)}
+.role{display:flex;gap:4px;padding:4px;border-radius:16px}
+.role button{flex:1;border:0;background:transparent;border-radius:11px;min-height:40px;font-size:15px}
+.role button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+details{border-radius:16px;padding:0 14px}
+summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+summary::-webkit-details-marker{display:none}summary b{color:var(--accent);font-weight:600;white-space:nowrap}
+details[open]{padding-bottom:14px}details .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}details .grid2 label:first-child{grid-column:1/-1}
+.msg{min-height:20px;font-size:14px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.done{margin-top:16px;padding:32px 18px;text-align:center}.done h2{font-size:26px;margin-bottom:6px}.done p{margin:0 0 18px;color:var(--mute)}
+.done .navrow{justify-content:center}
+/* ---------- ประวัติ ---------- */
+.hhead{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:20px 0 12px}
+.hhead .tools{display:flex;flex-wrap:wrap;gap:8px}
+.hcard{padding:6px 14px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--mute);font-size:13px}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td a{color:var(--accent)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;white-space:nowrap;font-weight:500}
+.tag.bad{background:rgba(229,72,77,.13);color:var(--bad)}.tag.ok{background:rgba(47,191,113,.14);color:var(--ok)}.tag.ctl{background:rgba(59,143,217,.13);color:#245f96}
+.scroll{overflow-x:auto}
+foot{display:block;margin-top:24px;font-size:12px;color:var(--mute);text-align:center}
+/* ---------- แถบเมนูล่าง ---------- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;padding:6px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.66);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--gb)}
+.tabbar a{flex:0 1 180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:14px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:500;position:relative}
+.tabbar a[aria-current=page]{color:var(--accent);font-weight:600}
+.tabbar a:focus-visible{outline:3px solid var(--accent)}
+.cnt{position:absolute;top:4px;left:calc(50% + 8px);font-size:11px;font-weight:600;background:var(--accent);color:#fff;border-radius:99px;padding:0 6px;line-height:17px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr:last-child{border:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.seg button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.lg,.pbar i{animation:none}.meter i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="deco" aria-hidden="true"><i style="width:340px;height:340px;background:#e9c3db;top:-80px;right:-90px"></i><i style="width:320px;height:320px;background:#c9d8f5;bottom:8%;left:-120px"></i><i style="width:240px;height:240px;background:#f3e1b3;opacity:.7;top:45%;right:-70px"></i></div>
+
+<!-- ===== หน้าแรก ===== -->
+<div class="app" id="home">
+  <div class="hero">
+    <div class="lg"><img src="./logo.png" alt="" width="150" height="150" style="display:block"></div>
+    <div><h1>AlliumAI</h1><p>ผู้ช่วยนับเซลล์ปลายรากหอมด้วย AI<br>คัดกรองความเป็นพิษต่อเซลล์</p></div>
+    <span class="pill"><span class="dot" data-dot></span><span data-st>กำลังโหลด AI…</span></span>
+  </div>
+  <div class="go">
+    <a class="btn primary" href="#check">เริ่มตรวจตัวอย่าง</a>
+    <a class="btn" href="#history">ดูประวัติการตรวจ</a>
+    <p class="credit">โครงงานนักเรียน โรงเรียนคลองหาดพิทยาคม · ต้นแบบ</p>
+  </div>
+</div>
+
+<!-- ===== ตรวจตัวอย่าง ===== -->
+<main class="app" id="pCheck" hidden>
+  <div class="top"><a class="brand" href="#home" aria-label="AlliumAI หน้าแรก"><img src="./logo.png" alt="" width="30" height="30" style="display:block">AlliumAI</a><span class="pill"><span class="dot" data-dot></span><span data-st>กำลังโหลด AI…</span></span></div>
+  <ol class="steps" aria-label="ขั้นตอน">
+    <li><button data-go="1">1 · เลือกรูป</button></li>
+    <li><button data-go="2">2 · ตรวจทาน</button></li>
+    <li><button data-go="3">3 · ผล</button></li>
+  </ol>
+
+  <section id="s1">
+    <h2 class="h">เลือกรูปสไลด์</h2><p class="sub">AI จะนับเซลล์ให้ทันทีที่เลือกรูป</p>
+    <label class="drop glass" id="drop">
+      <input type="file" id="file" accept="image/*" multiple>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#c2306f" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/><path d="M17 2v6M14 5h6"/></svg>
+      <b>แตะเพื่อเลือกรูปสไลด์</b>
+      <span class="note">หรือลากรูปมาวาง · กำลังขยาย 400 เท่า · เลือกได้หลายรูปต่อหนึ่งตัวอย่าง</span>
+    </label>
+    <div class="row" id="picsHead" hidden><span>รูปของตัวอย่างนี้</span><span class="note" id="picsN"></span></div>
+    <div class="pics" id="pics"></div>
+    <div class="next"><button class="primary full" id="to2" disabled>ถัดไป: ตรวจทาน →</button><p class="note" id="s1note">ยังไม่มีรูป</p></div>
+  </section>
+
+  <section id="s2" hidden>
+    <div class="seg glass" role="group" aria-label="เมื่อแตะภาพ" style="margin-top:16px">
+      <button data-mode="toggle" aria-pressed="true">สลับชนิด</button>
+      <button data-mode="addDiv" aria-pressed="false">+ แบ่งตัว</button>
+      <button data-mode="addNon" aria-pressed="false">+ ปกติ</button>
+      <button data-mode="del" aria-pressed="false">ลบ</button>
+    </div>
+    <div class="view" id="view"><canvas id="cv"></canvas>
+      <div class="float">
+        <span class="chip glass" id="imgNo"></span>
+        <span style="display:flex;gap:6px">
+          <button class="ib glass" id="undo" aria-label="ย้อนกลับ" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+          <button class="ib glass" id="zout" aria-label="ซูมออก"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button class="ib glass" id="zin" aria-label="ซูมเข้า"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </span>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="border-color:#9be22d"></i>แบ่งตัว</span>
+      <button class="tg glass" id="shownon" aria-pressed="true" aria-label="แสดงกรอบเซลล์ปกติ"><i class="sw" style="border-color:var(--non)"></i>ปกติ</button>
+      <span><i class="sw" style="border-color:var(--accent);border-style:dashed"></i>แก้แล้ว</span>
+      <span class="live" id="live"></span>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="navrow"><button class="glass ib" style="width:52px;min-height:52px" data-go="1" aria-label="กลับไปเลือกรูป">←</button><button class="primary" data-go="3">ถัดไป: ดูผล →</button></div>
+  </section>
+
+  <section id="s3" hidden>
+    <div id="resForm">
+      <div class="mi glass">
+        <div class="lab">ดัชนีการแบ่งเซลล์ (MI)</div>
+        <div class="num"><b id="mi">–</b><span>%</span></div>
+        <div class="meter" aria-hidden="true"><i id="mbar" style="width:0"></i><u></u></div>
+        <div class="mrow"><span id="pctText">ยังไม่มีกลุ่มควบคุม</span><span style="color:#a06e00">เกณฑ์เป็นพิษ ≤ 50%</span></div>
+        <span class="verdict" id="verdict">ใส่ชุดการทดสอบเพื่อเทียบกลุ่มควบคุม</span>
+      </div>
+      <div class="stats">
+        <div class="glass"><b id="kdiv">–</b><span>แบ่งตัว</span></div>
+        <div class="glass"><b id="ktot">–</b><span>เซลล์ทั้งหมด</span></div>
+        <div class="glass"><b id="kai">–</b><span>AI ก่อนแก้ %</span></div>
+        <div class="glass"><b id="ked">–</b><span>กรอบที่แก้</span></div>
+      </div>
+      <form id="form" novalidate>
+        <label>ชื่อตัวอย่าง<input id="fSample" placeholder="เช่น ไกลโฟเซต 0.5% หลอด 1" autocomplete="off"></label>
+        <div class="role glass" role="group" aria-label="บทบาทของตัวอย่าง"><button type="button" data-role="test" aria-pressed="true">ตัวอย่างที่ตรวจ</button><button type="button" data-role="control" aria-pressed="false">กลุ่มควบคุม</button></div>
+        <input type="hidden" id="fRole" value="test">
+        <label>ลิงก์รูปใน Google Drive (เปิดสิทธิ์ "ทุกคนที่มีลิงก์")<input id="fLink" inputmode="url" placeholder="https://drive.google.com/…"></label>
+        <details class="glass" id="more"><summary><span id="moreText"></span><b>แก้ไข</b></summary>
+          <div class="grid2"><label>ชุดการทดสอบ<input id="fBatch" placeholder="เช่น คลองหาด ธ.ค. 69"></label><label>จุดเก็บตัวอย่าง<input id="fPlace" placeholder="หมู่บ้าน / พิกัด"></label><label>ผู้ตรวจ<input id="fWho" placeholder="ชื่อผู้ตรวจทาน"></label></div>
+        </details>
+        <div class="msg" id="msg" role="status"></div>
+        <div class="navrow" style="margin-top:0"><button type="button" class="glass ib" style="width:52px;min-height:52px" data-go="2" aria-label="กลับไปตรวจทาน">←</button><button class="primary" id="save" type="submit" disabled>บันทึกผล</button></div>
+      </form>
+    </div>
+    <div class="done glass" id="done" hidden>
+      <h2>บันทึกแล้ว</h2><p id="doneText"></p>
+      <div class="navrow"><button class="primary" id="again" style="flex:0 1 240px">ตรวจตัวอย่างถัดไป</button><a class="btn" href="#history" style="min-height:52px">ดูประวัติ</a></div>
+    </div>
+  </section>
+  <foot>เป็นพิษต่อเซลล์เมื่อดัชนีลดเหลือไม่เกิน 50% ของกลุ่มควบคุม (Asita &amp; Matebesi, 2010) · AI เป็นต้นแบบ ต้องให้คนตรวจทานก่อนบันทึก · ใช้คัดกรองก่อนส่งตรวจ ไม่บอกชนิดสาร</foot>
+</main>
+
+<!-- ===== ประวัติ ===== -->
+<main class="app wide" id="pHist" hidden>
+  <div class="top"><a class="brand" href="#home" aria-label="AlliumAI หน้าแรก"><img src="./logo.png" alt="" width="30" height="30" style="display:block">AlliumAI</a><span class="pill"><span class="dot" data-dot></span><span data-st>กำลังโหลด AI…</span></span></div>
+  <div class="hhead"><div><h2 class="h" style="margin-top:0">ประวัติการตรวจ</h2><p class="note" id="store" style="margin:2px 0 0"></p></div>
+    <div class="tools"><select id="hBatch" aria-label="เลือกชุดการทดสอบ"></select><button class="glass" id="copy">คัดลอก CSV</button><button class="glass" id="dl">ดาวน์โหลด CSV</button></div></div>
+  <div class="glass hcard"><div class="scroll"><table class="stack"><thead><tr><th>ตัวอย่าง</th><th>บทบาท</th><th>รูป</th><th>เซลล์</th><th>ดัชนี (%)</th><th>% ของควบคุม</th><th>ผลคัดกรอง</th><th>รูปต้นฉบับ</th><th>วันที่</th></tr></thead><tbody id="hist"></tbody></table></div></div>
+  <foot>เป็นพิษต่อเซลล์เมื่อดัชนีลดเหลือไม่เกิน 50% ของกลุ่มควบคุม (Asita &amp; Matebesi, 2010) · โครงงานนักเรียน โรงเรียนคลองหาดพิทยาคม</foot>
+</main>
+
+<nav class="tabbar" id="tabbar" aria-label="เมนูหลัก" hidden>
+  <a href="#check" id="tCheck"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></svg>ตรวจตัวอย่าง</a>
+  <a href="#history" id="tHist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>ประวัติ<span class="cnt" id="hCount" hidden></span></a>
+</nav>
+
+<script src="./config.js"></script>
+<script src="./ort/ort.wasm.min.js"></script>
+<script>
+{
+const C = Object.assign({confDiv:.3, confNon:.25, imgsz:1536, toxicCut:50, modelVersion:'v2', firebase:null}, window.ALLIUM_CONFIG||{});
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let session = null, imgs = [], cur = -1, mode = 'toggle', zoom = 1, showNon = true, undoStack = [], db = null, fb = null, records = [], step = 1, doneState = false;
+
+function status(t, s){ document.querySelectorAll('[data-st]').forEach(e => e.textContent = t); document.querySelectorAll('[data-dot]').forEach(e => e.className = 'dot' + (s ? ' ' + s : '')); }
+function prog(p){ /* ความคืบหน้าโหลดโมเดลแสดงเป็นตัวเลขในสถานะแล้ว */ }
+const msgEl = () => $('msg');
+
+// ---------- โหลดโมเดล (แบ่งไฟล์เป็นชิ้น แล้วต่อกลับ) ----------
+async function loadModel(){
+  try{
+    // โมเดลถูกแบ่งเป็นชิ้นข้อความ base64 (โฮสต์รับไฟล์ละไม่เกิน 20 MB) แล้วต่อกลับในเบราว์เซอร์
+    const man = await (await fetch('./model/manifest.json')).json(), buf = new Uint8Array(man.size);
+    const b64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    let off = 0;
+    for (const [k, p] of man.parts.entries()){
+      const r = await fetch('./model/' + p); if (!r.ok) throw new Error(p + ' ' + r.status);
+      const u = man.encoding === 'base64' ? b64((await r.text()).trim()) : new Uint8Array(await r.arrayBuffer());
+      buf.set(u, off); off += u.length; prog((k + 1) / man.parts.length); status(`กำลังโหลด AI ${Math.round(100 * (k + 1) / man.parts.length)}%`);
+    }
+    ort.env.wasm.wasmPaths = new URL('./ort/', location.href).href;
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    let ep = 'wasm';
+    if (!session) session = await ort.InferenceSession.create(buf, {executionProviders:['wasm']});
+    status(`AI พร้อม (${C.modelVersion}, ${ep === 'webgpu' ? 'GPU' : 'CPU'})`, 'on'); prog(0);
+    render(); for (const im of imgs) await detectQ(im);
+  }catch(e){ status('โหลด AI ไม่สำเร็จ', 'err'); $('msg').textContent = 'โหลดโมเดลไม่สำเร็จ: ' + e.message; $('msg').className = 'msg bad'; }
+}
+
+// ---------- AI ตรวจจับ ----------
+const iou = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return 0; const i = w * h; return i / ((a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - i); };
+function nms(list, thr){ list.sort((a, b) => b.s - a.s); const keep = []; for (const d of list){ if (keep.length >= 1000) break; if (keep.every(k => k.c !== d.c || iou(k.b, d.b) < thr)) keep.push(d); } return keep; }
+
+async function detect(im){
+  if (!session) return;
+  status('AI กำลังนับเซลล์…'); const t0 = performance.now();
+  const S = C.imgsz, r = Math.min(S / im.w, S / im.h), nw = Math.round(im.w * r), nh = Math.round(im.h * r);
+  const dx = Math.round((S - nw) / 2 - .1), dy = Math.round((S - nh) / 2 - .1);
+  const cv = new OffscreenCanvas(S, S), cx = cv.getContext('2d'); cx.fillStyle = 'rgb(114,114,114)'; cx.fillRect(0, 0, S, S); cx.drawImage(im.bmp, dx, dy, nw, nh);
+  const px = cx.getImageData(0, 0, S, S).data, N = S * S, x = new Float32Array(3 * N);
+  for (let i = 0; i < N; i++){ x[i] = px[4*i] / 255; x[N+i] = px[4*i+1] / 255; x[2*N+i] = px[4*i+2] / 255; }
+  const out = await session.run({[session.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, S, S])});
+  const o = out[session.outputNames[0]], [, ch, A] = o.dims, d = o.data, nc = ch - 4, cand = [];
+  for (let a = 0; a < A; a++){
+    let c = 0, s = d[4*A + a]; for (let k = 1; k < nc; k++){ const v = d[(4+k)*A + a]; if (v > s){ s = v; c = k; } }
+    if (c > 1 || s < .05) continue;
+    const bx = d[a], by = d[A + a], bw = d[2*A + a], bh = d[3*A + a];
+    cand.push({c, s, b:[(bx - bw/2 - dx) / r, (by - bh/2 - dy) / r, (bx + bw/2 - dx) / r, (by + bh/2 - dy) / r]});
+  }
+  const kept = nms(cand, .7);
+  const D = kept.filter(k => k.c === 1 && k.s >= C.confDiv);
+  const Nn = kept.filter(k => k.c === 0 && k.s >= C.confNon && !D.some(q => iou(q.b, k.b) >= .5));   // กรอบ 2 ชนิดทับกันบนนิวเคลียสเดียว = 1 เซลล์
+  im.cells = [...Nn, ...D].map(k => ({b:k.b, c:k.c, s:k.s, ed:false}));
+  im.aiDiv = D.length; im.aiTot = im.cells.length;
+  status(`AI พร้อม · นับรูปล่าสุดใน ${((performance.now() - t0) / 1000).toFixed(1)} วินาที`, 'on');
+  render();
+}
+// คิวให้ AI นับทีละรูป (กันรันโมเดลซ้อนกัน)
+let q = Promise.resolve();
+const detectQ = im => q = q.then(() => im.cells || !imgs.includes(im) ? null : detect(im)).catch(e => status('AI นับไม่สำเร็จ: ' + e.message, 'err'));
+
+// ---------- รูป ----------
+async function addFiles(files){
+  for (const f of files){
+    if (!f.type.startsWith('image/')) continue;
+    const bmp = await createImageBitmap(f);
+    const t = document.createElement('canvas'), k = 240 / bmp.width; t.width = 240; t.height = Math.round(bmp.height * k); t.getContext('2d').drawImage(bmp, 0, 0, t.width, t.height);
+    imgs.push({name:f.name, bmp, w:bmp.width, h:bmp.height, cells:null, thumb:t.toDataURL('image/jpeg', .7)});
+    cur = imgs.length - 1; render();
+  }
+  for (const im of imgs) await detectQ(im);
+}
+$('file').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await addFiles(fs); });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
+$('pics').addEventListener('click', e => { const b = e.target.closest('.x'); if (!b) return; imgs.splice(+b.dataset.i, 1); undoStack = []; cur = Math.min(cur, imgs.length - 1); render(); });
+
+function totals(){ let div = 0, tot = 0, ad = 0, at = 0, ed = 0; for (const im of imgs) if (im.cells){ tot += im.cells.length; div += im.cells.filter(c => c.c === 1).length; ad += im.aiDiv; at += im.aiTot; ed += im.cells.filter(c => c.ed).length; } return {div, tot, ad, at, ed}; }
+const ready = () => imgs.length > 0 && imgs.every(im => im.cells);
+
+function draw(){
+  const cv = $('cv'), im = imgs[cur]; if (!im || step !== 2 || $('pCheck').hidden){ cv.width = cv.height = 0; return; }
+  const vw = $('view').clientWidth, sc = vw * zoom / im.w, dpr = devicePixelRatio || 1;
+  cv.style.width = im.w * sc + 'px'; cv.style.height = im.h * sc + 'px'; cv.width = im.w * sc * dpr; cv.height = im.h * sc * dpr;
+  const g = cv.getContext('2d'); g.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0); g.drawImage(im.bmp, 0, 0);
+  for (const c of im.cells || []){
+    if (c.c === 0 && !showNon) continue;
+    g.setLineDash(c.ed ? [6 / sc, 4 / sc] : []); g.lineWidth = (c.c ? 3 : 1.5) / sc;
+    g.strokeStyle = c.ed ? '#c2306f' : (c.c ? '#9be22d' : '#3b8fd9');
+    g.strokeRect(c.b[0], c.b[1], c.b[2] - c.b[0], c.b[3] - c.b[1]);
+  }
+}
+
+// เทียบกลุ่มควบคุมของชุดการทดสอบที่กรอก (ใช้ผลที่บันทึกไว้แล้ว)
+function controlMean(batch){ const c = records.filter(r => r.role === 'control' && r.batch === batch).map(r => r.mi); return c.length ? c.reduce((a, b) => a + b, 0) / c.length : null; }
+function showCompare(mi){
+  const role = $('fRole').value, batch = $('fBatch').value.trim(), m = controlMean(batch), v = $('verdict');
+  let pct = null;
+  if (mi == null){ v.className = 'verdict'; v.textContent = 'ยังไม่มีผล'; }
+  else if (role === 'control'){ v.className = 'verdict'; v.textContent = 'บันทึกเป็นกลุ่มควบคุมของชุดนี้'; }
+  else if (!batch){ v.className = 'verdict'; v.textContent = 'ใส่ชุดการทดสอบเพื่อเทียบกลุ่มควบคุม'; }
+  else if (m == null){ v.className = 'verdict'; v.textContent = 'ชุดนี้ยังไม่มีกลุ่มควบคุม'; }
+  else { pct = 100 * mi / m; const tox = pct <= C.toxicCut; v.className = 'verdict ' + (tox ? 'bad' : 'ok'); v.textContent = tox ? 'เป็นพิษต่อเซลล์' : 'ยังไม่ถึงเกณฑ์เป็นพิษ'; }
+  $('pctText').textContent = pct == null ? (m == null || role === 'control' ? 'ยังไม่มีค่าเทียบ' : '') : `${pct.toFixed(0)}% ของกลุ่มควบคุม (MI ${m.toFixed(2)}%)`;
+  // แถบ 0–200% ของกลุ่มควบคุม เส้นเกณฑ์อยู่ที่ 50%
+  $('mbar').style.width = pct == null ? '0' : Math.min(100, pct / 2) + '%';
+}
+function moreText(){
+  const b = $('fBatch').value.trim(), w = $('fWho').value.trim(), p = $('fPlace').value.trim();
+  $('moreText').textContent = b ? `ชุด: ${b}${p ? ' · ' + p : ''}${w ? ' · ผู้ตรวจ: ' + w : ''}` : 'ยังไม่ได้ใส่ชุดการทดสอบ';
+}
+
+function render(){
+  const t = totals(), has = t.tot > 0, ok = ready();
+  if (step > 1 && !ok && !doneState) step = 1;
+  document.querySelectorAll('.steps button').forEach(b => { const n = +b.dataset.go; if (n === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('on', n <= step); b.disabled = n > 1 && !ok; });
+  for (const n of [1, 2, 3]) $('s' + n).hidden = n !== step;
+  // ขั้น 1
+  $('picsHead').hidden = !imgs.length; $('picsN').textContent = imgs.length + ' รูป';
+  $('pics').innerHTML = imgs.map((im, i) => `<div class="pic glass${im.cells ? '' : ' wait'}"><img src="${im.thumb}" alt="">${im.cells ? '' : '<div class="pbar"><i></i></div>'}<p>${im.cells ? `แบ่งตัว <b>${im.cells.filter(c => c.c).length}/${im.cells.length}</b>` : session ? 'AI กำลังนับ…' : 'รอ AI โหลด…'}</p><button class="x" data-i="${i}" aria-label="เอารูป ${esc(im.name)} ออก">✕</button></div>`).join('');
+  const waiting = imgs.filter(im => !im.cells).length;
+  $('s1note').textContent = !imgs.length ? 'เลือกรูปอย่างน้อย 1 รูป' : waiting ? `รอ AI นับให้ครบทุกรูปก่อน (เหลือ ${waiting} รูป)` : `พร้อมตรวจทาน ${imgs.length} รูป`;
+  $('to2').disabled = !ok;
+  // ขั้น 2
+  const im = imgs[cur];
+  $('imgNo').innerHTML = im ? `รูป <b>${cur + 1}/${imgs.length}</b>` : '';
+  $('live').innerHTML = im && im.cells ? `แบ่งตัว <span style="color:#a06e00">${im.cells.filter(c => c.c).length}</span> / ${im.cells.length}` : '';
+  $('thumbs').hidden = imgs.length < 2;
+  $('thumbs').innerHTML = imgs.map((m, i) => `<button class="thumb glass" data-i="${i}" aria-current="${i === cur}" aria-label="รูปที่ ${i + 1}"><img src="${m.thumb}" alt=""><span>${m.cells ? m.cells.filter(c => c.c).length + '/' + m.cells.length : '…'}</span></button>`).join('');
+  $('undo').disabled = !undoStack.length;
+  // ขั้น 3
+  const mi = has ? 100 * t.div / t.tot : null;
+  $('mi').textContent = has ? mi.toFixed(2) : '–';
+  $('kdiv').textContent = has ? t.div.toLocaleString() : '–'; $('ktot').textContent = has ? t.tot.toLocaleString() : '–';
+  $('kai').textContent = t.at ? (100 * t.ad / t.at).toFixed(2) : '–';
+  $('ked').textContent = has ? t.ed.toLocaleString() : '–';
+  $('save').disabled = !has || !ok;
+  showCompare(mi); moreText();
+  draw();
+}
+function go(n){ if (n > 1 && !ready()) return; step = n; doneState = false; $('done').hidden = true; $('resForm').hidden = false; if (n === 2 && cur < 0) cur = 0; render(); scrollTo({top:0, behavior:'smooth'}); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) go(+b.dataset.go); });
+$('to2').addEventListener('click', () => go(2));
+$('thumbs').addEventListener('click', e => { const b = e.target.closest('.thumb'); if (b){ cur = +b.dataset.i; render(); } });
+document.querySelectorAll('[data-role]').forEach(b => b.addEventListener('click', () => { $('fRole').value = b.dataset.role; document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }));
+['fBatch', 'fWho', 'fPlace'].forEach(i => $(i).addEventListener('input', () => { moreText(); showCompare(totals().tot ? 100 * totals().div / totals().tot : null); }));
+
+// ---------- ตรวจทานด้วยคน ----------
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+$('cv').addEventListener('click', e => {
+  const im = imgs[cur]; if (!im || !im.cells) return;
+  const rc = e.target.getBoundingClientRect(), k = im.w / rc.width, x = (e.clientX - rc.left) * k, y = (e.clientY - rc.top) * k;
+  const hit = im.cells.map((c, i) => ({c, i, a:(c.b[2]-c.b[0])*(c.b[3]-c.b[1])})).filter(o => (showNon || o.c.c) && x >= o.c.b[0] && x <= o.c.b[2] && y >= o.c.b[1] && y <= o.c.b[3]).sort((p, q) => p.a - q.a)[0];
+  undoStack.push({i:cur, cells:im.cells.map(c => ({...c, b:[...c.b]}))}); if (undoStack.length > 50) undoStack.shift();
+  if (mode === 'toggle' && hit){ hit.c.c = 1 - hit.c.c; hit.c.ed = true; }
+  else if (mode === 'del' && hit){ im.cells.splice(hit.i, 1); }
+  else if (mode === 'addDiv' || mode === 'addNon'){
+    const ws = im.cells.map(c => c.b[2] - c.b[0]).sort((p, q) => p - q), half = (ws[ws.length >> 1] || im.w * .03) / 2;
+    im.cells.push({b:[x - half, y - half, x + half, y + half], c:mode === 'addDiv' ? 1 : 0, s:1, ed:true});
+  } else { undoStack.pop(); return; }
+  render();
+});
+$('undo').addEventListener('click', () => { const u = undoStack.pop(); if (u && imgs[u.i]){ imgs[u.i].cells = u.cells; cur = u.i; render(); } });
+$('zin').addEventListener('click', () => { zoom = Math.min(6, zoom * 1.5); draw(); });
+$('zout').addEventListener('click', () => { zoom = Math.max(1, zoom / 1.5); draw(); });
+$('shownon').addEventListener('click', e => { showNon = !showNon; e.currentTarget.setAttribute('aria-pressed', showNon); draw(); });
+const viewRO = new ResizeObserver(() => draw()); viewRO.observe($('view'));
+
+// ---------- หน้า ----------
+function route(){
+  const h = location.hash, page = h === '#check' ? 'check' : h === '#history' ? 'history' : 'home';
+  $('home').hidden = page !== 'home'; $('pCheck').hidden = page !== 'check'; $('pHist').hidden = page !== 'history'; $('tabbar').hidden = page === 'home';
+  $('tCheck').toggleAttribute('aria-current', page === 'check'); $('tHist').toggleAttribute('aria-current', page === 'history');
+  if (page === 'check') $('tCheck').setAttribute('aria-current', 'page'); if (page === 'history') $('tHist').setAttribute('aria-current', 'page');
+  scrollTo(0, 0); draw();
+}
+addEventListener('hashchange', route);
+
+// ---------- จำค่าฟอร์มที่ใช้ซ้ำ ----------
+const keepIds = ['fBatch', 'fPlace', 'fWho'];
+try{ const k = JSON.parse(localStorage.getItem('alliumai_form') || '{}'); for (const i of keepIds) if (k[i]) $(i).value = k[i]; }catch(e){}
+const keepForm = () => { try{ localStorage.setItem('alliumai_form', JSON.stringify(Object.fromEntries(keepIds.map(i => [i, $(i).value])))); }catch(e){} };
+if (!$('fBatch').value) $('more').open = true;
+
+// ---------- บันทึก ----------
+const driveId = u => (u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/) || [])[1];
+async function initStore(){
+  if (C.firebase){
+    try{
+      const V = '10.14.1';
+      const app = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+      fb = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+      db = fb.getFirestore(app.initializeApp(C.firebase));
+      $('store').textContent = 'บันทึกผลลง Firebase (ทุกเครื่องเห็นข้อมูลชุดเดียวกัน)';
+    }catch(e){ db = null; $('store').textContent = 'เชื่อม Firebase ไม่ได้ในหน้านี้ จึงบันทึกไว้ในเครื่องนี้แทน'; }
+  } else $('store').textContent = 'ยังไม่ได้ตั้งค่า Firebase: บันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ดาวน์โหลด CSV เก็บไว้ด้วย';
+  await loadHistory();
+}
+function localGet(){ try{ return JSON.parse(localStorage.getItem('alliumai_results') || '[]'); }catch(e){ return []; } }
+async function loadHistory(){
+  if (db){ try{ const q = fb.query(fb.collection(db, 'allium_results'), fb.orderBy('created', 'desc'), fb.limit(500)); records = (await fb.getDocs(q)).docs.map(x => x.data()); }catch(e){ records = localGet(); } }
+  else records = localGet();
+  const bs = [...new Set(records.map(r => r.batch))];
+  const keep = $('hBatch').value;
+  $('hBatch').innerHTML = '<option value="">ทุกชุดการทดสอบ</option>' + bs.map(b => `<option>${esc(b)}</option>`).join('');
+  if (bs.includes(keep)) $('hBatch').value = keep;
+  $('hCount').hidden = !records.length; $('hCount').textContent = records.length;
+  showHistory(); render();
+}
+function withControl(){
+  const ctl = {}; for (const r of records) if (r.role === 'control') (ctl[r.batch] ||= []).push(r.mi);
+  return records.map(r => { const c = ctl[r.batch], m = c ? c.reduce((a, b) => a + b, 0) / c.length : null, pct = m ? 100 * r.mi / m : null;
+    return {...r, pct, verdict: r.role === 'control' ? 'กลุ่มควบคุม' : pct == null ? 'ยังไม่มีกลุ่มควบคุม' : pct <= C.toxicCut ? 'เป็นพิษต่อเซลล์' : 'ยังไม่ถึงเกณฑ์'}; });
+}
+function showHistory(){
+  const b = $('hBatch').value, rows = withControl().filter(r => !b || r.batch === b);
+  $('hist').innerHTML = rows.length ? rows.map(r => `<tr><td>${esc(r.sample)}<div class="note">${esc(r.batch)}${r.place ? ' · ' + esc(r.place) : ''}</div></td>
+    <td>${r.role === 'control' ? '<span class="tag ctl">ควบคุม</span>' : 'ตัวอย่าง'}</td><td class="n">${esc(r.nImages)}</td><td class="n">${esc(r.total)}</td>
+    <td class="n">${Number(r.mi).toFixed(2)}</td><td class="n">${r.pct == null ? '–' : r.pct.toFixed(0) + '%'}</td>
+    <td><span class="tag ${r.verdict === 'เป็นพิษต่อเซลล์' ? 'bad' : r.verdict === 'ยังไม่ถึงเกณฑ์' ? 'ok' : 'ctl'}">${esc(r.verdict)}</span></td>
+    <td>${r.driveId ? `<a href="https://drive.google.com/file/d/${encodeURIComponent(r.driveId)}/view" target="_blank" rel="noopener">เปิดรูป</a>` : '–'}</td>
+    <td class="n">${esc(String(r.created).slice(0, 10))}</td></tr>`).join('') : '<tr><td colspan="9" class="note">ยังไม่มีผลที่บันทึก</td></tr>';
+}
+$('hBatch').addEventListener('change', showHistory);
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); const m = $('msg'), link = $('fLink').value.trim(), id = link ? driveId(link) : '';
+  if (!$('fSample').value.trim()){ m.textContent = 'ใส่ชื่อตัวอย่างก่อนบันทึก'; m.className = 'msg bad'; $('fSample').focus(); return; }
+  if (!$('fBatch').value.trim()){ $('more').open = true; m.textContent = 'ใส่ชุดการทดสอบก่อนบันทึก'; m.className = 'msg bad'; $('fBatch').focus(); return; }
+  if (link && !id){ m.textContent = 'ลิงก์ไม่ใช่ลิงก์ไฟล์ Google Drive (ควรขึ้นต้น drive.google.com/file/d/…)'; m.className = 'msg bad'; return; }
+  const t = totals();
+  const rec = {sample:$('fSample').value.trim(), batch:$('fBatch').value.trim(), role:$('fRole').value, place:$('fPlace').value.trim(), inspector:$('fWho').value.trim(),
+    driveId:id || '', nImages:imgs.length, total:t.tot, div:t.div, mi:+(100 * t.div / t.tot).toFixed(3), aiTotal:t.at, aiDiv:t.ad, aiMi:+(100 * t.ad / Math.max(t.at, 1)).toFixed(3),
+    edits:imgs.reduce((a, im) => a + im.cells.filter(c => c.ed).length, 0), model:C.modelVersion, confDiv:C.confDiv, created:new Date().toISOString(), thumb:imgs[0].thumb};
+  try{
+    if (db) await fb.addDoc(fb.collection(db, 'allium_results'), rec);
+    else { const all = localGet(); all.unshift(rec); localStorage.setItem('alliumai_results', JSON.stringify(all)); }
+    keepForm(); m.textContent = ''; m.className = 'msg';
+    $('doneText').textContent = `"${rec.sample}" · ดัชนีการแบ่งเซลล์ ${rec.mi.toFixed(2)}% · ${rec.total.toLocaleString()} เซลล์ จาก ${rec.nImages} รูป${id ? '' : ' (ไม่มีลิงก์รูป)'}`;
+    imgs = []; cur = -1; undoStack = []; $('fSample').value = ''; $('fLink').value = '';
+    $('fRole').value = 'test'; document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x.dataset.role === 'test'));
+    doneState = true; step = 3; $('resForm').hidden = true; $('done').hidden = false; render();
+    await loadHistory();
+  }catch(err){ m.textContent = 'บันทึกไม่สำเร็จ: ' + err.message; m.className = 'msg bad'; }
+});
+
+function csv(){
+  const H = ['ตัวอย่าง','ชุดการทดสอบ','บทบาท','จุดเก็บ','ผู้ตรวจ','จำนวนรูป','เซลล์ทั้งหมด','เซลล์แบ่งตัว','ดัชนีการแบ่งเซลล์(%)','%ของควบคุม','ผลคัดกรอง','ดัชนีก่อนตรวจทาน(%)','กรอบที่แก้','โมเดล','ลิงก์รูป','วันที่'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  return '﻿' + [H, ...withControl().map(r => [r.sample, r.batch, r.role === 'control' ? 'ควบคุม' : 'ตัวอย่าง', r.place, r.inspector, r.nImages, r.total, r.div, r.mi, r.pct == null ? '' : r.pct.toFixed(1), r.verdict, r.aiMi, r.edits, r.model, r.driveId ? 'https://drive.google.com/file/d/' + r.driveId + '/view' : '', r.created])].map(row => row.map(q).join(',')).join('\n');
+}
+$('copy').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(csv()); $('copy').textContent = 'คัดลอกแล้ว'; }catch(e){ $('copy').textContent = 'คัดลอกไม่ได้'; } setTimeout(() => $('copy').textContent = 'คัดลอก CSV', 1800); });
+$('dl').addEventListener('click', async () => {
+  const dlc = window.claude?.use ? await window.claude.use('downloads') : null;   // หน้าใน claude.ai ต้องบันทึกไฟล์ผ่านระบบของ claude
+  if (dlc){ try{ await dlc.save({filename:'alliumai_results.csv', data:csv()}); }catch(e){ $('dl').textContent = 'ดาวน์โหลดไม่ได้'; setTimeout(() => $('dl').textContent = 'ดาวน์โหลด CSV', 1800); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], {type:'text/csv'})); a.download = 'alliumai_results.csv'; a.click();
+});
+$('again').addEventListener('click', () => go(1));
+
+route(); render(); initStore(); loadModel();
+}
+</script>
+</body>
+</html>
